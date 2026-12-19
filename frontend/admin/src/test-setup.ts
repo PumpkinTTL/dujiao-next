@@ -10,7 +10,7 @@ if (typeof localStorage === 'undefined' || typeof localStorage.clear !== 'functi
     clear: () => {
       store = {}
     },
-    getItem: (key: string) => (Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null),
+    getItem: (key: string) => (Object.prototype.hasOwnProperty.call(store, key) ? (store[key] ?? null) : null),
     key: (index: number) => Object.keys(store)[index] ?? null,
     removeItem: (key: string) => {
       delete store[key]
