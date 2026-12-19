@@ -85,5 +85,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
+    // Node 22+ 的实验性 webstorage 泄漏残缺 localStorage，见 src/test-setup.ts
+    setupFiles: ['src/test-setup.ts'],
   },
 })
