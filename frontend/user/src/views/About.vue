@@ -58,14 +58,11 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
 import { Check } from 'lucide-vue-next'
 import { useAbout } from '../composables/useAbout'
 
-const { t } = useI18n()
-
 const {
-  contactConfig, heroTitle, heroSubtitle, introductionText, servicesTitle, contactTitle, contactText,
+  heroTitle, heroSubtitle, introductionText, servicesTitle, contactTitle, contactText,
   serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact, contactList,
 } = useAbout()
 </script>
