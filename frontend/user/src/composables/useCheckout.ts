@@ -11,6 +11,7 @@ import { type PageAlert } from '../utils/alerts'
 import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
+import { resolveAutoStockLimit } from '../utils/publicStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
@@ -117,7 +118,7 @@ export function useCheckout() {
         filtered = []
       }
     }
-    return filtered
+    return filtered.filter((ch: any) => !isChannelHiddenForAmount(ch))
   })
 
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
@@ -155,6 +156,17 @@ export function useCheckout() {
       hasMax: maxCents !== null && maxCents > 0,
       hideAmountOutRange: Boolean(channel?.hide_amount_out_range),
     }
+  }
+
+  const isChannelHiddenForAmount = (channel?: any) => {
+    if (!channel?.hide_amount_out_range) return false
+    if (!requiresOnlineChannel.value) return false
+    const targetAmount = expectedOnlinePayCents.value
+    if (targetAmount <= 0) return false
+    const meta = channelLimitMeta(channel)
+    const lessThanMin = meta.hasMin && meta.minCents !== null && targetAmount < meta.minCents
+    const greaterThanMax = meta.hasMax && meta.maxCents !== null && targetAmount > meta.maxCents
+    return lessThanMin || greaterThanMax
   }
 
   const isChannelDisabledForAmount = (channel?: any) => {
@@ -1014,12 +1026,6 @@ export function useCheckout() {
     return originalCents !== null && payableCents !== null && originalCents > payableCents
   }
 
-  const normalizeStockNumber = (value: unknown) => {
-    const numberValue = Number(value)
-    if (!Number.isFinite(numberValue)) return 0
-    return Math.max(Math.floor(numberValue), 0)
-  }
-
   const normalizeManualStockTotal = (value: unknown) => {
     const numberValue = Number(value)
     if (!Number.isFinite(numberValue)) return 0
@@ -1054,7 +1060,7 @@ export function useCheckout() {
       return Math.max(upstreamStock, 0)
     }
     if (item.fulfillmentType === 'auto') {
-      return normalizeStockNumber(item.skuAutoStockAvailable)
+      return resolveAutoStockLimit(item.skuAutoStockAvailable)
     }
     const total = normalizeManualStockTotal(item.skuManualStockTotal)
     if (total === -1) return null
